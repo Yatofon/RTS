@@ -1,79 +1,81 @@
 #include <iostream>
 #include <string>
-#include <ctime>
+#include <thread>
 #include <chrono>
-#include <cstdint>
-#include <cstdlib>
-#include <thread> 
+#include <ctime>
 
 using namespace std;
 
-void task1() {
+void task1()
+{
     string s = "01234";
-    for (int i = s.size() - 1; i >= 0; i--) {
-        cout << s[i] << endl;
-    }
+    for(int i = s.size() - 1; i >= 0; i-- )
+        std::cout<<s[i]<<std::endl;
 }
 
-__declspec(noinline) uint64_t factorial(int n) {
-    uint64_t r = 1;
-    for (int i = 2; i <= n; ++i) r *= i;
-    return r;
+unsigned long long factorial(int n)
+{
+    unsigned long long result = 1;
+    for (int i = 2; i <= n; ++i)
+        result *= i;
+    return result;
 }
 
-void task2() {
-    const int REPS = 10000000;
+const int repeats = 10000000;
+
+void task2()
+{
     volatile int n = 10;
-    volatile uint64_t sink = 0;
-
-    auto wall_start = chrono::steady_clock::now();
+    unsigned long long sink = 0;
+    
     clock_t start = clock();
-
-    for (int i = 0; i < REPS; ++i) sink = sink + factorial(n);
-
+    for (int i = 0; i < repeats; ++i)
+        sink += factorial(n);
     clock_t end = clock();
-    auto wall_end = chrono::steady_clock::now();
 
-    cout << "10! = " << factorial(10) << endl;
-    cout << "clock = " << double(end - start) / CLOCKS_PER_SEC << " s" << endl;
-    cout << "steady = " << chrono::duration<double>(wall_end - wall_start).count() << " s" << endl;
+    double seconds = static_cast<double>(end - start) / CLOCKS_PER_SEC;
+
+    cout << "time: " << seconds << endl;
 }
 
-void calc_factorials() {
+void Func(string name)
+{
+    (void)name;
     volatile int n = 10;
-    volatile uint64_t sink = 0;
-    const int REPS = 10000000;
-    for (int i = 0; i < REPS; ++i) sink = sink + factorial(n);
+    volatile unsigned long long sink = 0;
+    for (int i = 0; i < repeats; ++i)
+        sink += factorial(n);
 }
 
-void task3_seq() {
-    auto start = chrono::steady_clock::now();
-    calc_factorials();
-    calc_factorials();
-    auto end = chrono::steady_clock::now();
-    
-    cout << "seq = " << chrono::duration<double>(end - start).count() << " s" << endl;
+void task3()
+{    
+    auto s1 = chrono::steady_clock::now();
+    Func("seq1");
+    Func("seq2");
+    auto e1 = chrono::steady_clock::now();
+    double seq = chrono::duration<double>(e1-s1).count();
+
+    auto s2 = chrono::steady_clock::now();
+    thread t1(Func, "t1");
+    thread t2(Func, "t2");
+    t1.join();
+    t2.join();
+    auto e2 = chrono::steady_clock::now();
+    double par = chrono::duration<double>(e2-s2).count();
+    cout << "seq: " << seq << endl;
+    cout << "par: " << par << endl;
+    if (seq < par)
+        cout << "seq is faster";
+    else
+        cout << "par is faster";
 }
 
-void task3_par() {
-    auto start = chrono::steady_clock::now();
-    
-    thread thread1(calc_factorials);
-    thread thread2(calc_factorials);
-    thread1.join();
-    thread2.join();
-    
-    auto end = chrono::steady_clock::now();
-    cout << "par = " << chrono::duration<double>(end - start).count() << " s" << endl;
-}
-
-int main() {
-    cout << endl << "Task 1" << endl;
+void main()
+{
+    cout << "Task 1:" << endl;
     task1();
-    cout << endl << "Task 2" << endl;
+    cout << endl << "Task 2:" << endl;
     task2();
-    cout << endl << "Task 3" << endl;
-    task3_seq();
-    task3_par();
-    return 0;
+    cout << endl << "Task 3:" << endl;
+    task3();
 }
